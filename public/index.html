@@ -136,7 +136,6 @@
   <div class="meta" id="meta"></div>
   <div class="actions">
     <span class="sync" id="sync"><i></i><span>Loading…</span></span>
-    <button class="btn primary" id="btn-copy">Copy for Excel</button>
   </div>
 </header>
 
@@ -1972,9 +1971,10 @@ function renderCrew() {
   if (splicerFilter && splicerFilter !== "__none" && !splicerNames().includes(splicerFilter)) splicerFilter = "";
   const chip = (key, label, list, extra = "") => {
     const done = list.filter(a => get(a.name).status === "Done").length;
-    const count = key === "" || key === "__none" ? `${list.length}` : `${done}/${list.length}`;
+    const perSplicer = key !== "" && key !== "__none"; // OTE tab: no count on splicer chips
+    const count = perSplicer ? `${done}/${list.length}` : `${list.length}`;
     const tip = key === "" ? `Show all ${noun(2)}` : list.length ? list.map(shortName).join("\n") : `No ${noun(2)} yet`;
-    return `<button class="chip ${extra} ${splicerFilter === key ? "active" : ""}" data-splicer="${esc(key)}" title="${esc(tip)}">${esc(label)}<span class="n">${count}</span></button>`;
+    return `<button class="chip ${extra} ${splicerFilter === key ? "active" : ""}" data-splicer="${esc(key)}" title="${esc(tip)}">${esc(label)}${perSplicer && tab === "terminals" ? "" : `<span class="n">${count}</span>`}</button>`;
   };
   const chips = [chip("", "All", enc), ...splicerNames().map(n => chip(n, n, enc.filter(a => get(a.name).splicer === n)))];
   if (unassigned.length) chips.push(chip("__none", "Unassigned", unassigned, "none"));
@@ -2146,7 +2146,7 @@ function tableText() {
     return [a.catLabel, a.tag, a.name, a.model, a.detail, a.revision ? "Yes" : "", s.splicer, LABEL(s.status), s.date, s.notes, s.updated]; })]
     .map(r => r.map(clean).join("\t")).join("\n");
 }
-$("btn-copy").addEventListener("click", async () => {
+$("btn-copy")?.addEventListener("click", async () => { // button removed from the header; kept to restore easily
   const text = tableText();
   try { await navigator.clipboard.writeText(text); toast(`Copied ${assets.length} rows. Paste into Excel.`); }
   catch { $("modal-text").value = text; $("modal").hidden = false; $("modal-text").select(); }
