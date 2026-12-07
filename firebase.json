@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "np18-97a6d",
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
     "headers": [

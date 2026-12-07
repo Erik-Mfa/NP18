@@ -1,0 +1,10 @@
+{
+  "name": "np18e-asset-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "echo static site, nothing to build",
+    "start": "node server.js"
+  }
+}
