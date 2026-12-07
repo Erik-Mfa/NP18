@@ -19,7 +19,7 @@
     --hover: light-dark(#fafbff, #1e2430); --field: light-dark(#fff, #11151c); --pill: light-dark(#eef1f6, #252b37);
     --accent: light-dark(#2f5bea, #7c9bff); --accent-soft: light-dark(#eef2fe, #1d2742); --accent-line: light-dark(#cdd8fb, #33447a);
     --red: light-dark(#c8331f, #ff7a66); --red-soft: light-dark(#fde9e5, #3a1f1b);
-    --s-not: #8d95a3; --s-placed: #3b82c4; --s-spliced: #8a5cd0; --s-tested: #c27c12; --s-done: #2e9d5b;
+    --s-not: #8d95a3; --s-placed: #d93a3a; --s-spliced: #8a5cd0; --s-tested: #c27c12; --s-done: #2e9d5b;
   }
   :root[data-theme=light] { color-scheme: light; }
   :root[data-theme=dark] { color-scheme: dark; }
@@ -33,6 +33,7 @@
   .sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--s-not); }
   .sync.live i { background: var(--s-done); }
   .sync.warn i { background: var(--s-tested); }
+  .sync:not(.warn) { display: none; } /* only show problems: offline, view only */
   main { padding: 20px 24px 48px; max-width: 1500px; margin: 0 auto; }
   button, select, input { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -60,19 +61,21 @@
   .tab { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
   .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
   .tab .count { font-weight: 400; color: var(--muted); margin-left: 4px; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px 6px; }
   .toolbar input[type=search] { width: 260px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
   .toolbar select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
   .toolbar .shown { color: var(--muted); font-size: 13px; margin-left: auto; }
   .bulk { display: none; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 6px; padding: 6px 10px; }
   .bulk.on { display: flex; }
   .bulk-splicer { display: inline-flex; gap: 8px; align-items: center; padding-left: 8px; border-left: 1px solid var(--accent-line); }
-  .crew { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 16px 12px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { border: 1px solid var(--line); background: var(--field); border-radius: 16px; padding: 4px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: baseline; }
+  .crew { display: flex; align-items: center; gap: 10px; padding: 2px 16px 10px; }
+  .crew[hidden] { display: none; }
+  .crew .lbl { flex-shrink: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+  .chip { border: 1px solid var(--line); background: var(--field); border-radius: 14px; padding: 2px 10px; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; white-space: nowrap; flex-shrink: 0; }
   .chip:hover { border-color: var(--accent); }
   .chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-  .chip .n { color: var(--muted); font-size: 13px; }
+  .chip .n { color: var(--muted); font-size: 12px; }
   .chip.none { border-style: dashed; color: var(--muted); }
 
   .table-wrap { border-top: 1px solid var(--line); overflow-x: auto; }
@@ -80,7 +83,10 @@
   th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; white-space: nowrap; }
   th { background: var(--soft); font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
   th.nosort { cursor: default; width: 36px; }
-  th .arrow { font-size: 10px; margin-left: 3px; }
+  th .arrow { font-size: 10px; margin-left: 4px; color: var(--accent); }
+  th .arrow.idle { color: inherit; opacity: .35; }
+  th[data-sort]:hover { color: var(--ink); }
+  th[data-sort]:hover .arrow.idle { opacity: .8; }
   tbody tr:hover td { background: var(--hover); }
   td.name { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
   td.num { text-align: right; width: 70px; }
@@ -116,13 +122,17 @@
     header, main { padding-left: 12px; padding-right: 12px; }
     header .actions { margin-left: 0; width: 100%; justify-content: space-between; }
     .legend { margin-left: 0; }
-    .toolbar input[type=search] { width: 100%; }
+    .toolbar input[type=search] { order: 1; flex: 1 1 60%; width: auto; min-width: 0; }
+    .toolbar .shown { order: 2; }
+    .toolbar select { order: 3; flex: 1 1 40%; min-width: 0; }
+    .toolbar .bulk { order: 4; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>NP18E Asset Dashboard</h1>
+  <h1>NP18E</h1>
   <div class="meta" id="meta"></div>
   <div class="actions">
     <span class="sync" id="sync"><i></i><span>Loading…</span></span>
@@ -174,6 +184,8 @@ const FIREBASE = /*__FIREBASE__*/null;  // web app config from firebase_config.j
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 
 const STATUSES = ["Not started", "Placed", "Spliced", "Tested", "Done"];
+const STATUS_LABEL = { "Placed": "Not placed" };
+const LABEL = s => STATUS_LABEL[s] || s;
 const STATUS_VAR = { "Not started": "--s-not", "Placed": "--s-placed", "Spliced": "--s-spliced", "Tested": "--s-tested", "Done": "--s-done" };
 const SPLICERS = ["Erik", "Leandro", "Walison", "Dionnes", "Vagner"];
 const COLLECTION = "assets";
@@ -190,6 +202,10 @@ DATA.facilities.forEach(f => assets.push({ ...f, cat: "facility", catLabel: "Fac
   detail: f.splitters.map(s => s.name.replace(/^.*_/, "SFP ")).join(", ") }));
 const byName = Object.fromEntries(assets.map(a => [a.name, a]));
 const enclosures = () => assets.filter(a => a.cat === "enclosures");
+const tabAssets = () => assets.filter(a => a.cat === tab);
+const NOUN = { enclosures: ["distribution", "distributions"], terminals: ["OTE", "OTEs"] };
+const noun = n => NOUN[tab][n === 1 ? 0 : 1];
+const shortName = a => a.cat === "terminals" ? a.tag : a.name;
 
 // ---------- shared progress (Firebase Firestore) ----------
 let db = null, fs = null, state = {};
@@ -284,11 +300,11 @@ async function connect() {
 
 // ---------- tabs and filters ----------
 const TABS = [{ id: "enclosures", label: "Distributions" }, { id: "terminals", label: "OTE's" }];
-let tab = "enclosures", sort = { key: "tag", dir: 1 }, splicerFilter = "";
+let tab = "enclosures", sort = { key: "name", dir: 1 }, splicerFilter = "";
 const selected = new Set(), expanded = new Set();
 const COLUMNS = {
   enclosures: [["name", "Name"], ["detail", "Splitters"], ["splicer", "Splicer"], ["status", "Status"], ["date", "Completed"], ["notes", "Notes"]],
-  terminals: [["name", "Name"], ["ports", "Ports"], ["status", "Status"], ["date", "Completed"], ["notes", "Notes"]],
+  terminals: [["name", "Name"], ["ports", "Ports"], ["splicer", "Splicer"], ["status", "Status"], ["date", "Completed"], ["notes", "Notes"]],
 };
 
 function renderTabs() {
@@ -296,12 +312,12 @@ function renderTabs() {
 }
 $("tabs").addEventListener("click", e => {
   const b = e.target.closest("[data-tab]"); if (!b) return;
-  tab = b.dataset.tab; sort = { key: "tag", dir: 1 }; selected.clear();
+  tab = b.dataset.tab; sort = { key: "name", dir: 1 }; selected.clear();
   renderTabs(); fillTypeFilter(); renderCrew(); renderGrid();
 });
 
 const fStatus = $("f-status"), fModel = $("f-model");
-fStatus.innerHTML = `<option value="">All statuses</option>` + STATUSES.map(s => `<option>${s}</option>`).join("");
+fStatus.innerHTML = `<option value="">All statuses</option>` + STATUSES.map(s => `<option value="${s}">${LABEL(s)}</option>`).join("");
 function fillTypeFilter() {
   let opts;
   if (tab === "enclosures") {
@@ -316,7 +332,7 @@ function fillTypeFilter() {
 
 // ---------- splicers ----------
 function splicerNames() {
-  const extra = enclosures().map(a => get(a.name).splicer).filter(n => n && !SPLICERS.includes(n));
+  const extra = assets.filter(a => a.cat !== "facility").map(a => get(a.name).splicer).filter(n => n && !SPLICERS.includes(n));
   return [...SPLICERS, ...new Set(extra)];
 }
 function splicerOptions(current, emptyLabel) {
@@ -324,13 +340,13 @@ function splicerOptions(current, emptyLabel) {
     splicerNames().map(n => `<option value="${esc(n)}" ${n === current ? "selected" : ""}>${esc(n)}</option>`).join("");
 }
 function renderCrew() {
-  const crew = $("crew"); crew.hidden = tab !== "enclosures";
-  const enc = enclosures(), unassigned = enc.filter(a => !get(a.name).splicer);
+  const crew = $("crew");
+  const enc = tabAssets(), unassigned = enc.filter(a => !get(a.name).splicer);
   if (splicerFilter && splicerFilter !== "__none" && !splicerNames().includes(splicerFilter)) splicerFilter = "";
   const chip = (key, label, list, extra = "") => {
     const done = list.filter(a => get(a.name).status === "Done").length;
     const count = key === "" || key === "__none" ? `${list.length}` : `${done}/${list.length}`;
-    const tip = key === "" ? "Show all distributions" : list.length ? list.map(a => a.name).join("\n") : "No distributions yet";
+    const tip = key === "" ? `Show all ${noun(2)}` : list.length ? list.map(shortName).join("\n") : `No ${noun(2)} yet`;
     return `<button class="chip ${extra} ${splicerFilter === key ? "active" : ""}" data-splicer="${esc(key)}" title="${esc(tip)}">${esc(label)}<span class="n">${count}</span></button>`;
   };
   const chips = [chip("", "All", enc), ...splicerNames().map(n => chip(n, n, enc.filter(a => get(a.name).splicer === n)))];
@@ -344,9 +360,10 @@ $("crew").addEventListener("click", e => {
 });
 
 // ---------- table ----------
+const COLLATE = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 function visibleRows() {
   const q = $("q").value.trim().toLowerCase();
-  const st = fStatus.value, md = fModel.value, sp = tab === "enclosures" ? splicerFilter : "";
+  const st = fStatus.value, md = fModel.value, sp = splicerFilter;
   const rows = assets.filter(a => a.cat === tab).filter(a => {
     const s = get(a.name);
     if (st && s.status !== st) return false;
@@ -357,27 +374,35 @@ function visibleRows() {
     if (md === "__rev" && !a.revision) return false;
     if (md === "__trunk" && a.role !== "Trunk") return false;
     if (md && !md.startsWith("__") && a.model !== md) return false;
-    if (q && ![a.tag, a.name, a.model, a.detail, s.notes, s.status, s.splicer].join(" ").toLowerCase().includes(q)) return false;
+    if (q && ![a.tag, a.name, a.model, a.detail, s.notes, LABEL(s.status), s.splicer].join(" ").toLowerCase().includes(q)) return false;
     return true;
   });
   const val = a => {
     const s = get(a.name);
-    if (sort.key === "status") return STATUSES.indexOf(s.status);
-    if (sort.key === "date" || sort.key === "notes") return s[sort.key] || "";
-    if (sort.key === "splicer") return s.splicer ? s.splicer.toLowerCase() : "￿";
-    if (sort.key === "tag") return parseInt(a.tag.replace(/\D/g, ""), 10);
-    return a[sort.key] ?? "";
+    switch (sort.key) {
+      case "name": return a.cat === "terminals" ? a.tag : a.name;
+      case "status": return STATUSES.indexOf(s.status);
+      case "splicer": case "date": case "notes": return s[sort.key];
+      case "detail": return (a.splitters || []).reduce((n, sp) => n + sp.outputs, 0);
+      default: return a[sort.key] ?? "";
+    }
   };
-  return rows.sort((x, y) => { const a = val(x), b = val(y); return (a > b ? 1 : a < b ? -1 : 0) * sort.dir; });
+  // Natural order (FT2 before FT10); blanks always go last, whichever direction.
+  const blank = v => v === "" || v == null;
+  return rows.sort((x, y) => {
+    const a = val(x), b = val(y);
+    if (blank(a) || blank(b)) return blank(a) - blank(b);
+    return (typeof a === "number" ? a - b : COLLATE.compare(a, b)) * sort.dir;
+  });
 }
 function statusSelect(name, status) {
   return `<select class="status" data-name="${esc(name)}" data-field="status" aria-label="Status of ${esc(name)}" style="background:${css(STATUS_VAR[status])}" ${editable() ? "" : "disabled"}>` +
-    STATUSES.map(s => `<option ${s === status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
+    STATUSES.map(s => `<option value="${s}" ${s === status ? "selected" : ""}>${LABEL(s)}</option>`).join("") + `</select>`;
 }
 function cell(a, key) {
   const s = get(a.name), dis = editable() ? "" : "disabled";
   switch (key) {
-    case "name": return `<td class="name">${esc(a.name)}` +
+    case "name": return `<td class="name">${esc(a.cat === "terminals" ? a.tag : a.name)}` +
       (a.revision ? `<span class="dot" title="Marked red on the overview map (revision)"></span>` : "") +
       (a.role === "Trunk" ? `<span class="pill trunk">Trunk</span>` : "") + `</td>`;
     case "ports": return `<td class="num">${esc(a.ports)}</td>`;
@@ -396,7 +421,7 @@ function renderGrid() {
   const cols = COLUMNS[tab], rows = visibleRows(), ed = editable();
   const allSel = rows.length && rows.every(r => selected.has(r.name));
   let html = `<thead><tr>${ed ? `<th class="nosort"><input type="checkbox" id="sel-all" aria-label="Select all" ${allSel ? "checked" : ""}></th>` : ""}` +
-    cols.map(([k, l]) => `<th data-sort="${k}" class="${k === "ports" ? "num" : ""}">${l}${sort.key === k ? `<span class="arrow">${sort.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("") +
+    cols.map(([k, l]) => `<th data-sort="${k}" title="Sort by ${l}" class="${k === "ports" ? "num" : ""}">${l}${sort.key === k ? `<span class="arrow">${sort.dir > 0 ? "▲" : "▼"}</span>` : `<span class="arrow idle">↕</span>`}</th>`).join("") +
     `</tr></thead><tbody>`;
   const span = cols.length + (ed ? 1 : 0);
   if (!rows.length) html += `<tr><td colspan="${span}" class="empty">No assets match these filters.</td></tr>`;
@@ -432,32 +457,32 @@ $("grid").addEventListener("change", e => {
   renderAll();
 });
 const today = () => new Date().toLocaleDateString("en-CA");
-// Spliced, Tested and Done always stamp today's date.
+// Spliced, Tested and Done always stamp today's date; Not started and Not placed clear it.
 function statusPatch(status) {
   const patch = { status };
   if (status === "Spliced" || status === "Tested" || status === "Done") patch.date = today();
+  else patch.date = ""; // Not started and Not placed clear it
   return patch;
 }
 
 // ---------- bulk ----------
-$("bulk-status").innerHTML = STATUSES.map(s => `<option>${s}</option>`).join("");
+$("bulk-status").innerHTML = STATUSES.map(s => `<option value="${s}">${LABEL(s)}</option>`).join("");
 $("bulk-splicer").innerHTML = splicerOptions(SPLICERS[0], "Unassigned (clear)");
 function renderBulk() {
   $("bulk").classList.toggle("on", editable() && selected.size > 0);
   $("bulk-n").textContent = `${selected.size} selected`;
-  document.querySelector(".bulk-splicer").hidden = tab !== "enclosures";
 }
 $("bulk-apply").addEventListener("click", () => {
   const st = $("bulk-status").value, n = selected.size;
   selected.forEach(name => set(name, statusPatch(st)));
-  toast(`${n} assets set to ${st}`);
+  toast(`${n} assets set to ${LABEL(st)}`);
   selected.clear(); renderAll();
 });
 $("bulk-assign").addEventListener("click", () => {
   const who = $("bulk-splicer").value;
-  const names = [...selected].filter(n => byName[n]?.cat === "enclosures");
+  const names = [...selected].filter(n => byName[n]?.cat === tab);
   names.forEach(n => set(n, { splicer: who }));
-  const what = `${names.length} distribution${names.length === 1 ? "" : "s"}`;
+  const what = `${names.length} ${noun(names.length)}`;
   toast(who ? `${what} assigned to ${who}` : `${what} unassigned`);
   selected.clear(); renderAll();
 });
@@ -467,7 +492,7 @@ $("bulk-clear").addEventListener("click", () => { selected.clear(); renderGrid()
 function statusBar(list) {
   const counts = Object.fromEntries(STATUSES.map(s => [s, 0]));
   list.forEach(a => counts[get(a.name).status]++);
-  return `<div class="bar" title="${STATUSES.map(s => `${s}: ${counts[s]}`).join("\n")}">` +
+  return `<div class="bar" title="${STATUSES.map(s => `${LABEL(s)}: ${counts[s]}`).join("\n")}">` +
     STATUSES.filter(s => counts[s]).map(s => `<span style="flex:${counts[s]};background:${css(STATUS_VAR[s])}"></span>`).join("") + `</div>`;
 }
 function stat(label, list) {
@@ -476,13 +501,10 @@ function stat(label, list) {
 }
 function renderKpis() {
   const enc = enclosures(), term = assets.filter(a => a.cat === "terminals");
-  const assigned = enc.filter(a => get(a.name).splicer).length;
   $("kpis").innerHTML = stat("Distributions", enc) + stat("OTE's", term) +
-    `<div class="stat"><span class="name">Assigned</span><span><b>${assigned}</b><span class="of">/${enc.length} distributions</span></span></div>` +
-    `<div class="legend">${STATUSES.map(s => `<span><i style="background:${css(STATUS_VAR[s])}"></i>${s}</span>`).join("")}</div>`;
+    `<div class="legend">${STATUSES.map(s => `<span><i style="background:${css(STATUS_VAR[s])}"></i>${LABEL(s)}</span>`).join("")}</div>`;
   const olt = DATA.facilities[0];
-  $("facility").innerHTML = `<span class="lbl">Facility</span>` +
-    `<span class="fac">OLT <span class="what">${esc(olt.name)} · ${esc(olt.mfg)} ${esc(olt.model.replace(/^FTTX_VN_/, "").replace(/_OLT$/, ""))}</span>${statusSelect(olt.name, get(olt.name).status)}</span>`;
+  $("facility").innerHTML = `<span class="lbl">OLT Status</span>${statusSelect(olt.name, get(olt.name).status)}`;
 }
 $("facility").addEventListener("change", e => {
   const t = e.target; if (t.dataset.field !== "status") return;
@@ -494,7 +516,7 @@ function tableText() {
   const cols = ["Category", "Tag", "Name", "Model", "Detail", "Red on map", "Splicer", "Status", "Completed", "Notes", "Last updated"];
   const clean = v => String(v ?? "").replace(/[\t\r\n]+/g, " ");
   return [cols, ...assets.map(a => { const s = get(a.name);
-    return [a.catLabel, a.tag, a.name, a.model, a.detail, a.revision ? "Yes" : "", s.splicer, s.status, s.date, s.notes, s.updated]; })]
+    return [a.catLabel, a.tag, a.name, a.model, a.detail, a.revision ? "Yes" : "", s.splicer, LABEL(s.status), s.date, s.notes, s.updated]; })]
     .map(r => r.map(clean).join("\t")).join("\n");
 }
 $("btn-copy").addEventListener("click", async () => {
@@ -514,7 +536,7 @@ function toast(msg) {
 
 function renderAll() { renderKpis(); renderCrew(); renderGrid(); }
 
-$("meta").textContent = `PRISM ${DATA.prism}` + (DATA.pdfModified ? ` · Map rev. ${DATA.pdfModified}` : "");
+$("meta").innerHTML = `<b>PID ${esc(DATA.prism)}</b>` + (DATA.pdfModified ? ` / Map ${esc(DATA.pdfModified)}` : "");
 renderTabs(); fillTypeFilter(); renderAll();
 connect();
 }
