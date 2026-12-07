@@ -1,0 +1,36 @@
+[debug] [2026-12-07T03:07:57.112Z] ----------------------------------------------------------------------
+[debug] [2026-12-07T03:07:57.117Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\erikm\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js projects:list
+[debug] [2026-12-07T03:07:57.118Z] CLI Version:   15.38.1
+[debug] [2026-12-07T03:07:57.118Z] Platform:      win32
+[debug] [2026-12-07T03:07:57.118Z] Node Version:  v24.15.0
+[debug] [2026-12-07T03:07:57.119Z] Detected Agent: claude-code_2-1-335_agent
+[debug] [2026-12-07T03:07:57.119Z] Time:          Sun Dec 06 2026 22:07:57 GMT-0500 (Eastern Standard Time)
+[debug] [2026-12-07T03:07:57.119Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-07T03:07:57.515Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-07T03:07:57.515Z] > authorizing via signed-in user (shundamatos@gmail.com)
+[debug] [2026-12-07T03:07:57.550Z] Checked if tokens are valid: false, expires at: 1714304910552
+[debug] [2026-12-07T03:07:57.550Z] Checked if tokens are valid: false, expires at: 1714304910552
+[debug] [2026-12-07T03:07:57.551Z] > refreshing access token with scopes: []
+[debug] [2026-12-07T03:07:57.556Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-07T03:07:57.557Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-07T03:07:57.738Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 400
+[debug] [2026-12-07T03:07:57.739Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-07T03:07:57.739Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects pageSize=1000
+[debug] [2026-12-07T03:07:57.931Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects 401
+[debug] [2026-12-07T03:07:57.931Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects [omitted]
+[debug] [2026-12-07T03:07:57.931Z] Got a 401 Unauthenticated error for a call that required authentication. Refreshing tokens.
+[debug] [2026-12-07T03:07:57.931Z] Checked if tokens are valid: false, expires at: 1714304910552
+[debug] [2026-12-07T03:07:57.931Z] Checked if tokens are valid: false, expires at: 1714304910552
+[debug] [2026-12-07T03:07:57.931Z] > refreshing access token with scopes: []
+[debug] [2026-12-07T03:07:57.932Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-07T03:07:57.932Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-07T03:07:57.981Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 400
+[debug] [2026-12-07T03:07:57.981Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-07T03:07:57.982Z] Request to https://firebase.googleapis.com/v1beta1/projects?pageSize=1000 had HTTP Error: 401, Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.
+[debug] [2026-12-07T03:07:58.173Z] FirebaseError: Request to https://firebase.googleapis.com/v1beta1/projects?pageSize=1000 had HTTP Error: 401, Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.
+    at responseToError (C:\Users\erikm\AppData\Roaming\npm\node_modules\firebase-tools\lib\responseToError.js:53:12)
+    at RetryOperation._fn (C:\Users\erikm\AppData\Roaming\npm\node_modules\firebase-tools\lib\apiv2.js:470:77)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[error] 
+[error] Error: Failed to list Firebase projects. See firebase-debug.log for more info.

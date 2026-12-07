@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NP18E Asset Dashboard</title>
+<style>
+  /*
+   VOICE: plain field-ops tracker, quiet and dense, no decoration.
+   IDEA: a construction punch list for one FTTH node.
+   PICTURE: the working list itself, right under a one-line summary.
+   COLOUR and TYPE: white/near-black panels, one blue accent, status colours only where they mean something; system UI font.
+   LAYOUT: header, summary panel, one list panel holding tabs, filters, splicer chips and the table.
+  */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f7f9, #0f1218); --panel: light-dark(#fff, #171b23); --ink: light-dark(#1d2433, #e6e9ef);
+    --muted: light-dark(#6b7385, #9aa3b5); --line: light-dark(#e3e6ec, #2a303c); --soft: light-dark(#fafbfc, #1c212b);
+    --hover: light-dark(#fafbff, #1e2430); --field: light-dark(#fff, #11151c); --pill: light-dark(#eef1f6, #252b37);
+    --accent: light-dark(#2f5bea, #7c9bff); --accent-soft: light-dark(#eef2fe, #1d2742); --accent-line: light-dark(#cdd8fb, #33447a);
+    --red: light-dark(#c8331f, #ff7a66); --red-soft: light-dark(#fde9e5, #3a1f1b);
+    --s-not: #8d95a3; --s-placed: #3b82c4; --s-spliced: #8a5cd0; --s-tested: #c27c12; --s-done: #2e9d5b;
+  }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); overflow-x: clip; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  header h1 { margin: 0; font-size: 20px; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  header .actions { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+  .sync { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--s-not); }
+  .sync.live i { background: var(--s-done); }
+  .sync.warn i { background: var(--s-tested); }
+  main { padding: 20px 24px 48px; max-width: 1500px; margin: 0 auto; }
+  button, select, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { color: #fff; filter: brightness(1.08); }
+
+  .summary { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; }
+  .sum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 10px 16px; }
+  .sum-row + .sum-row { border-top: 1px solid var(--line); }
+  .lbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat { display: flex; align-items: center; gap: 10px; }
+  .stat .name, .stat .of { color: var(--muted); }
+  .stat b { font-size: 16px; }
+  .bar { display: flex; width: 120px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); gap: 1px; }
+  .bar span { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-left: auto; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .fac { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fac .what { color: var(--muted); font-size: 13px; }
+
+  .list { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding: 0 8px; }
+  .tab { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+  .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+  .tab .count { font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
+  .toolbar input[type=search] { width: 260px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+  .toolbar select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+  .toolbar .shown { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .bulk { display: none; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 6px; padding: 6px 10px; }
+  .bulk.on { display: flex; }
+  .bulk-splicer { display: inline-flex; gap: 8px; align-items: center; padding-left: 8px; border-left: 1px solid var(--accent-line); }
+  .crew { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 16px 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--field); border-radius: 16px; padding: 4px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: baseline; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .chip .n { color: var(--muted); font-size: 13px; }
+  .chip.none { border-style: dashed; color: var(--muted); }
+
+  .table-wrap { border-top: 1px solid var(--line); overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; white-space: nowrap; }
+  th { background: var(--soft); font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
+  th.nosort { cursor: default; width: 36px; }
+  th .arrow { font-size: 10px; margin-left: 3px; }
+  tbody tr:hover td { background: var(--hover); }
+  td.name { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+  td.num { text-align: right; width: 70px; }
+  th.num { text-align: right; }
+  td.notes { width: 100%; min-width: 220px; }
+  td.notes input { width: 100%; }
+  td input[type=text], td input[type=date] { border: 1px solid transparent; background: transparent; padding: 4px 6px; border-radius: 4px; }
+  td input:hover:not(:disabled), td input:focus { border-color: var(--line); background: var(--field); outline: none; }
+  td input:focus { border-color: var(--accent); }
+  select.status { border: 0; border-radius: 12px; padding: 3px 8px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; }
+  select.status option { color: var(--ink); background: var(--panel); }
+  td.splicer select, .bulk select { border: 1px solid var(--line); background: var(--field); border-radius: 6px; padding: 4px 6px; min-width: 120px; cursor: pointer; }
+  td.splicer select.unassigned { color: var(--muted); font-style: italic; border-style: dashed; }
+  td.splicer select option { color: var(--ink); font-style: normal; }
+  select:disabled, input:disabled { cursor: default; opacity: .75; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-left: 6px; vertical-align: 1px; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; background: var(--pill); font-size: 12px; margin-right: 3px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .pill.trunk { background: var(--red-soft); color: var(--red); margin-left: 8px; }
+  .expander { cursor: pointer; color: var(--accent); }
+  tr.detail td { background: var(--soft); padding: 8px 10px 10px 48px; white-space: normal; }
+  tr.detail table { width: auto; }
+  tr.detail th, tr.detail td { background: none; padding: 3px 14px 3px 0; border: 0; cursor: default; font-size: 13px; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--panel); padding: 8px 16px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  .toast.on { opacity: .95; }
+  .modal { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 16px; }
+  .modal[hidden] { display: none; }
+  .modal-box { background: var(--panel); border-radius: 10px; padding: 16px; width: min(760px, 100%); display: grid; gap: 10px; }
+  .modal-box textarea { width: 100%; height: 300px; font: 12px Consolas, monospace; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  .modal-box .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  @media (max-width: 600px) {
+    header, main { padding-left: 12px; padding-right: 12px; }
+    header .actions { margin-left: 0; width: 100%; justify-content: space-between; }
+    .legend { margin-left: 0; }
+    .toolbar input[type=search] { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>NP18E Asset Dashboard</h1>
+  <div class="meta" id="meta"></div>
+  <div class="actions">
+    <span class="sync" id="sync"><i></i><span>Loading…</span></span>
+    <button class="btn primary" id="btn-copy">Copy for Excel</button>
+  </div>
+</header>
+
+<main>
+  <section class="summary">
+    <div class="sum-row" id="kpis"></div>
+    <div class="sum-row" id="facility"></div>
+  </section>
+
+  <section class="list">
+    <nav class="tabs" id="tabs"></nav>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search name, splicer, notes…" aria-label="Search">
+      <select id="f-status" aria-label="Status filter"></select>
+      <select id="f-model" aria-label="Type filter"></select>
+      <div class="bulk" id="bulk">
+        <span id="bulk-n"></span>
+        <select id="bulk-status" aria-label="Status for selected"></select>
+        <button class="btn" id="bulk-apply">Set status</button>
+        <span class="bulk-splicer">
+          <select id="bulk-splicer" aria-label="Splicer for selected"></select>
+          <button class="btn" id="bulk-assign">Assign splicer</button>
+        </span>
+        <button class="btn" id="bulk-clear">Clear</button>
+      </div>
+      <span class="shown" id="shown"></span>
+    </div>
+    <div class="crew" id="crew"></div>
+    <div class="table-wrap"><table id="grid"></table></div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-label="Copy table">
+    <div class="row"><b>Copy this table, then paste it into Excel</b><button class="btn" id="modal-close">Close</button></div>
+    <textarea id="modal-text" readonly></textarea>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const DATA = /*__DATA__*/null;
+const FIREBASE = /*__FIREBASE__*/null;  // web app config from firebase_config.json
+const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+
+const STATUSES = ["Not started", "Placed", "Spliced", "Tested", "Done"];
+const STATUS_VAR = { "Not started": "--s-not", "Placed": "--s-placed", "Spliced": "--s-spliced", "Tested": "--s-tested", "Done": "--s-done" };
+const SPLICERS = ["Erik", "Leandro", "Walison", "Dionnes", "Vagner"];
+const COLLECTION = "assets";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+
+// ---------- asset list (fixed, from the NP18E overview map) ----------
+const assets = [];
+DATA.enclosures.forEach(e => assets.push({ ...e, cat: "enclosures", catLabel: "Distribution",
+  detail: e.splitters.length ? e.splitters.map(s => s.type).join(" + ") : "" }));
+DATA.terminals.forEach(t => assets.push({ ...t, cat: "terminals", catLabel: "OTE", detail: t.ports + " ports" }));
+DATA.facilities.forEach(f => assets.push({ ...f, cat: "facility", catLabel: "Facility (OLT)",
+  detail: f.splitters.map(s => s.name.replace(/^.*_/, "SFP ")).join(", ") }));
+const byName = Object.fromEntries(assets.map(a => [a.name, a]));
+const enclosures = () => assets.filter(a => a.cat === "enclosures");
+
+// ---------- shared progress (Firebase Firestore) ----------
+let db = null, fs = null, state = {};
+let loaded = false, canWrite = true;
+const editable = () => !!db && loaded && canWrite;
+const get = name => ({ status: "Not started", date: "", notes: "", splicer: "", ...(state[name] || {}) });
+
+function clean(raw) {
+  const str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+  return {
+    status: STATUSES.includes(raw.status) ? raw.status : "Not started",
+    date: /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : "",
+    notes: str(raw.notes, 2000), splicer: str(raw.splicer, 80), updated: str(raw.updated, 40),
+  };
+}
+function setSync(kind, text) {
+  $("sync").className = "sync " + kind;
+  $("sync").lastElementChild.textContent = text;
+}
+
+// Pending field changes per asset, written one document at a time with a small pool.
+const pending = {}, queue = [], inflight = new Set();
+let workers = 0;
+function set(name, patch) {
+  if (!editable()) return;
+  patch = { ...patch, updated: new Date().toISOString() };
+  state[name] = { ...get(name), ...patch };
+  pending[name] = { ...(pending[name] || {}), ...patch };
+  if (!queue.includes(name)) queue.push(name);
+  pump();
+}
+function pump() {
+  while (workers < 4 && queue.some(n => !inflight.has(n))) {
+    const name = queue.splice(queue.findIndex(n => !inflight.has(n)), 1)[0];
+    workers++; inflight.add(name);
+    writeOne(name).finally(() => { workers--; inflight.delete(name); pump(); });
+  }
+}
+async function writeOne(name) {
+  const patch = pending[name];
+  if (!patch) return;
+  try {
+    // Merge only the changed fields, so two people editing one row keep both changes.
+    await fs.setDoc(fs.doc(db, COLLECTION, name), patch, { merge: true });
+    if (pending[name] === patch) delete pending[name];
+  } catch (e) {
+    delete pending[name];
+    if (e?.code === "permission-denied") { canWrite = false; setSync("warn", "View only"); toast("You can view this dashboard but not change it."); renderAll(); return; }
+    if (e?.code === "resource-exhausted") { toast("The database's daily limit was reached, so this change wasn't saved."); return; }
+    toast("A change couldn't be saved. Check your connection and try again.");
+  }
+}
+
+// Re-render on other people's changes, but never under someone's cursor.
+let renderWaiting = false;
+function busyEditing() {
+  const el = document.activeElement;
+  return el && (el.tagName === "INPUT" || el.tagName === "SELECT") && el.dataset.field && el.closest("#grid, #facility");
+}
+function softRender() { if (busyEditing()) renderWaiting = true; else renderAll(); }
+document.addEventListener("focusout", () => setTimeout(() => { if (renderWaiting && !busyEditing()) { renderWaiting = false; renderAll(); } }, 0));
+
+async function connect() {
+  if (!FIREBASE) { setSync("warn", "Not connected: view only"); renderAll(); return; }
+  try {
+    const [appMod, fsMod] = await Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-firestore.js")]);
+    fs = fsMod;
+    db = fs.getFirestore(appMod.initializeApp(FIREBASE));
+  } catch {
+    db = null; setSync("warn", "Not connected: view only"); renderAll(); return;
+  }
+  const timer = setTimeout(() => { if (!loaded) setSync("warn", "Can't reach saved data yet"); }, 10000);
+  fs.onSnapshot(fs.collection(db, COLLECTION), { includeMetadataChanges: true }, snap => {
+    const next = {};
+    for (const d of snap.docs) {
+      if (!byName[d.id]) continue;
+      const v = d.data(); if (!v || typeof v !== "object") continue;
+      next[d.id] = clean(v);
+    }
+    // Keep this page's own unsaved edits on top of what the database sent.
+    for (const [n, p] of Object.entries(pending)) next[n] = { ...(next[n] || get(n)), ...p };
+    state = next;
+    if (!snap.metadata.fromCache && !loaded) { loaded = true; clearTimeout(timer); }
+    if (loaded) setSync(snap.metadata.fromCache ? "warn" : canWrite ? "live" : "warn",
+      snap.metadata.fromCache ? "Offline: changes will sync" : canWrite ? "Live · shared" : "View only");
+    softRender();
+  }, err => {
+    clearTimeout(timer);
+    setSync("warn", "Not connected: view only"); db = null; renderAll();
+  });
+}
+
+// ---------- tabs and filters ----------
+const TABS = [{ id: "enclosures", label: "Distributions" }, { id: "terminals", label: "OTE's" }];
+let tab = "enclosures", sort = { key: "tag", dir: 1 }, splicerFilter = "";
+const selected = new Set(), expanded = new Set();
+const COLUMNS = {
+  enclosures: [["name", "Name"], ["detail", "Splitters"], ["splicer", "Splicer"], ["status", "Status"], ["date", "Completed"], ["notes", "Notes"]],
+  terminals: [["name", "Name"], ["ports", "Ports"], ["status", "Status"], ["date", "Completed"], ["notes", "Notes"]],
+};
+
+function renderTabs() {
+  $("tabs").innerHTML = TABS.map(t => `<button class="tab ${t.id === tab ? "active" : ""}" data-tab="${t.id}">${t.label}<span class="count">${assets.filter(a => a.cat === t.id).length}</span></button>`).join("");
+}
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  tab = b.dataset.tab; sort = { key: "tag", dir: 1 }; selected.clear();
+  renderTabs(); fillTypeFilter(); renderCrew(); renderGrid();
+});
+
+const fStatus = $("f-status"), fModel = $("f-model");
+fStatus.innerHTML = `<option value="">All statuses</option>` + STATUSES.map(s => `<option>${s}</option>`).join("");
+function fillTypeFilter() {
+  let opts;
+  if (tab === "enclosures") {
+    opts = `<option value="">All distributions</option><option value="__split">With splitters</option><option value="__nosplit">No splitters</option><option value="__trunk">Trunk only</option>`;
+  } else {
+    const models = [...new Set(assets.filter(a => a.cat === tab).map(a => a.model))].sort();
+    opts = `<option value="">All models</option>` + models.map(m => `<option>${esc(m)}</option>`).join("");
+  }
+  fModel.innerHTML = opts + `<option value="__rev">Marked red on map</option>`;
+}
+["q", "f-status", "f-model"].forEach(id => $(id).addEventListener("input", renderGrid));
+
+// ---------- splicers ----------
+function splicerNames() {
+  const extra = enclosures().map(a => get(a.name).splicer).filter(n => n && !SPLICERS.includes(n));
+  return [...SPLICERS, ...new Set(extra)];
+}
+function splicerOptions(current, emptyLabel) {
+  return `<option value="">${emptyLabel}</option>` +
+    splicerNames().map(n => `<option value="${esc(n)}" ${n === current ? "selected" : ""}>${esc(n)}</option>`).join("");
+}
+function renderCrew() {
+  const crew = $("crew"); crew.hidden = tab !== "enclosures";
+  const enc = enclosures(), unassigned = enc.filter(a => !get(a.name).splicer);
+  if (splicerFilter && splicerFilter !== "__none" && !splicerNames().includes(splicerFilter)) splicerFilter = "";
+  const chip = (key, label, list, extra = "") => {
+    const done = list.filter(a => get(a.name).status === "Done").length;
+    const count = key === "" || key === "__none" ? `${list.length}` : `${done}/${list.length}`;
+    const tip = key === "" ? "Show all distributions" : list.length ? list.map(a => a.name).join("\n") : "No distributions yet";
+    return `<button class="chip ${extra} ${splicerFilter === key ? "active" : ""}" data-splicer="${esc(key)}" title="${esc(tip)}">${esc(label)}<span class="n">${count}</span></button>`;
+  };
+  const chips = [chip("", "All", enc), ...splicerNames().map(n => chip(n, n, enc.filter(a => get(a.name).splicer === n)))];
+  if (unassigned.length) chips.push(chip("__none", "Unassigned", unassigned, "none"));
+  crew.innerHTML = `<span class="lbl">Splicer</span><div class="chips">${chips.join("")}</div>`;
+}
+$("crew").addEventListener("click", e => {
+  const c = e.target.closest("[data-splicer]"); if (!c) return;
+  splicerFilter = splicerFilter === c.dataset.splicer ? "" : c.dataset.splicer;
+  renderCrew(); renderGrid();
+});
+
+// ---------- table ----------
+function visibleRows() {
+  const q = $("q").value.trim().toLowerCase();
+  const st = fStatus.value, md = fModel.value, sp = tab === "enclosures" ? splicerFilter : "";
+  const rows = assets.filter(a => a.cat === tab).filter(a => {
+    const s = get(a.name);
+    if (st && s.status !== st) return false;
+    if (sp === "__none" && s.splicer) return false;
+    if (sp && sp !== "__none" && s.splicer !== sp) return false;
+    if (md === "__split" && !a.splitters?.length) return false;
+    if (md === "__nosplit" && a.splitters?.length) return false;
+    if (md === "__rev" && !a.revision) return false;
+    if (md === "__trunk" && a.role !== "Trunk") return false;
+    if (md && !md.startsWith("__") && a.model !== md) return false;
+    if (q && ![a.tag, a.name, a.model, a.detail, s.notes, s.status, s.splicer].join(" ").toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const val = a => {
+    const s = get(a.name);
+    if (sort.key === "status") return STATUSES.indexOf(s.status);
+    if (sort.key === "date" || sort.key === "notes") return s[sort.key] || "";
+    if (sort.key === "splicer") return s.splicer ? s.splicer.toLowerCase() : "￿";
+    if (sort.key === "tag") return parseInt(a.tag.replace(/\D/g, ""), 10);
+    return a[sort.key] ?? "";
+  };
+  return rows.sort((x, y) => { const a = val(x), b = val(y); return (a > b ? 1 : a < b ? -1 : 0) * sort.dir; });
+}
+function statusSelect(name, status) {
+  return `<select class="status" data-name="${esc(name)}" data-field="status" aria-label="Status of ${esc(name)}" style="background:${css(STATUS_VAR[status])}" ${editable() ? "" : "disabled"}>` +
+    STATUSES.map(s => `<option ${s === status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
+}
+function cell(a, key) {
+  const s = get(a.name), dis = editable() ? "" : "disabled";
+  switch (key) {
+    case "name": return `<td class="name">${esc(a.name)}` +
+      (a.revision ? `<span class="dot" title="Marked red on the overview map (revision)"></span>` : "") +
+      (a.role === "Trunk" ? `<span class="pill trunk">Trunk</span>` : "") + `</td>`;
+    case "ports": return `<td class="num">${esc(a.ports)}</td>`;
+    case "detail":
+      if (a.cat === "enclosures" && a.splitters.length)
+        return `<td><span class="expander" data-expand="${esc(a.name)}">${expanded.has(a.name) ? "▾" : "▸"} ${a.splitters.map(sp => `<span class="pill">${sp.type}</span>`).join("")}</span></td>`;
+      return `<td>${esc(a.detail)}</td>`;
+    case "splicer": return `<td class="splicer"><select data-name="${esc(a.name)}" data-field="splicer" aria-label="Splicer of ${esc(a.name)}" class="${s.splicer ? "" : "unassigned"}" ${dis}>${splicerOptions(s.splicer, "Unassigned")}</select></td>`;
+    case "status": return `<td>${statusSelect(a.name, s.status)}</td>`;
+    case "date": return `<td><input type="date" data-name="${esc(a.name)}" data-field="date" aria-label="Date for ${esc(a.name)}" value="${esc(s.date)}" ${dis}></td>`;
+    case "notes": return `<td class="notes"><input type="text" data-name="${esc(a.name)}" data-field="notes" aria-label="Notes for ${esc(a.name)}" value="${esc(s.notes)}" placeholder="${editable() ? "Add note…" : ""}" ${dis}></td>`;
+    default: return `<td>${esc(a[key])}</td>`;
+  }
+}
+function renderGrid() {
+  const cols = COLUMNS[tab], rows = visibleRows(), ed = editable();
+  const allSel = rows.length && rows.every(r => selected.has(r.name));
+  let html = `<thead><tr>${ed ? `<th class="nosort"><input type="checkbox" id="sel-all" aria-label="Select all" ${allSel ? "checked" : ""}></th>` : ""}` +
+    cols.map(([k, l]) => `<th data-sort="${k}" class="${k === "ports" ? "num" : ""}">${l}${sort.key === k ? `<span class="arrow">${sort.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("") +
+    `</tr></thead><tbody>`;
+  const span = cols.length + (ed ? 1 : 0);
+  if (!rows.length) html += `<tr><td colspan="${span}" class="empty">No assets match these filters.</td></tr>`;
+  for (const a of rows) {
+    html += `<tr>${ed ? `<td><input type="checkbox" data-select="${esc(a.name)}" aria-label="Select ${esc(a.name)}" ${selected.has(a.name) ? "checked" : ""}></td>` : ""}` +
+      cols.map(([k]) => cell(a, k)).join("") + `</tr>`;
+    if (expanded.has(a.name) && a.splitters?.length) {
+      html += `<tr class="detail"><td colspan="${span}"><table><tr><th>Splitter</th><th>Type</th><th>Outputs</th><th>Port assignments</th></tr>` +
+        a.splitters.map(sp => `<tr><td class="name">${esc(sp.name)}</td><td>${sp.type}</td><td>${sp.outputs}</td><td>N/A in source PDF</td></tr>`).join("") +
+        `</table></td></tr>`;
+    }
+  }
+  $("grid").innerHTML = html + "</tbody>";
+  const total = assets.filter(a => a.cat === tab).length;
+  $("shown").textContent = rows.length === total ? `${total} assets` : `${rows.length} of ${total} shown`;
+  renderBulk();
+}
+$("grid").addEventListener("click", e => {
+  const th = e.target.closest("th[data-sort]");
+  if (th) { const k = th.dataset.sort; sort = { key: k, dir: sort.key === k ? -sort.dir : 1 }; renderGrid(); return; }
+  const ex = e.target.closest("[data-expand]");
+  if (ex) { const n = ex.dataset.expand; expanded.has(n) ? expanded.delete(n) : expanded.add(n); renderGrid(); }
+});
+$("grid").addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "sel-all") { visibleRows().forEach(r => t.checked ? selected.add(r.name) : selected.delete(r.name)); renderGrid(); return; }
+  if (t.dataset.select) { t.checked ? selected.add(t.dataset.select) : selected.delete(t.dataset.select); renderBulk(); return; }
+  const { name, field } = t.dataset; if (!name || !field || !byName[name]) return;
+  if (field === "status") set(name, statusPatch(t.value));
+  else if (field === "splicer") set(name, { splicer: t.value });
+  else if (field === "date") set(name, { date: t.value });
+  else if (field === "notes") { if (t.value !== get(name).notes) set(name, { notes: t.value.slice(0, 2000) }); return; }
+  renderAll();
+});
+const today = () => new Date().toLocaleDateString("en-CA");
+// Spliced, Tested and Done always stamp today's date.
+function statusPatch(status) {
+  const patch = { status };
+  if (status === "Spliced" || status === "Tested" || status === "Done") patch.date = today();
+  return patch;
+}
+
+// ---------- bulk ----------
+$("bulk-status").innerHTML = STATUSES.map(s => `<option>${s}</option>`).join("");
+$("bulk-splicer").innerHTML = splicerOptions(SPLICERS[0], "Unassigned (clear)");
+function renderBulk() {
+  $("bulk").classList.toggle("on", editable() && selected.size > 0);
+  $("bulk-n").textContent = `${selected.size} selected`;
+  document.querySelector(".bulk-splicer").hidden = tab !== "enclosures";
+}
+$("bulk-apply").addEventListener("click", () => {
+  const st = $("bulk-status").value, n = selected.size;
+  selected.forEach(name => set(name, statusPatch(st)));
+  toast(`${n} assets set to ${st}`);
+  selected.clear(); renderAll();
+});
+$("bulk-assign").addEventListener("click", () => {
+  const who = $("bulk-splicer").value;
+  const names = [...selected].filter(n => byName[n]?.cat === "enclosures");
+  names.forEach(n => set(n, { splicer: who }));
+  const what = `${names.length} distribution${names.length === 1 ? "" : "s"}`;
+  toast(who ? `${what} assigned to ${who}` : `${what} unassigned`);
+  selected.clear(); renderAll();
+});
+$("bulk-clear").addEventListener("click", () => { selected.clear(); renderGrid(); });
+
+// ---------- summary + facility ----------
+function statusBar(list) {
+  const counts = Object.fromEntries(STATUSES.map(s => [s, 0]));
+  list.forEach(a => counts[get(a.name).status]++);
+  return `<div class="bar" title="${STATUSES.map(s => `${s}: ${counts[s]}`).join("\n")}">` +
+    STATUSES.filter(s => counts[s]).map(s => `<span style="flex:${counts[s]};background:${css(STATUS_VAR[s])}"></span>`).join("") + `</div>`;
+}
+function stat(label, list) {
+  const done = list.filter(a => get(a.name).status === "Done").length;
+  return `<div class="stat"><span class="name">${label}</span><span><b>${done}</b><span class="of">/${list.length} done</span></span>${statusBar(list)}</div>`;
+}
+function renderKpis() {
+  const enc = enclosures(), term = assets.filter(a => a.cat === "terminals");
+  const assigned = enc.filter(a => get(a.name).splicer).length;
+  $("kpis").innerHTML = stat("Distributions", enc) + stat("OTE's", term) +
+    `<div class="stat"><span class="name">Assigned</span><span><b>${assigned}</b><span class="of">/${enc.length} distributions</span></span></div>` +
+    `<div class="legend">${STATUSES.map(s => `<span><i style="background:${css(STATUS_VAR[s])}"></i>${s}</span>`).join("")}</div>`;
+  const olt = DATA.facilities[0];
+  $("facility").innerHTML = `<span class="lbl">Facility</span>` +
+    `<span class="fac">OLT <span class="what">${esc(olt.name)} · ${esc(olt.mfg)} ${esc(olt.model.replace(/^FTTX_VN_/, "").replace(/_OLT$/, ""))}</span>${statusSelect(olt.name, get(olt.name).status)}</span>`;
+}
+$("facility").addEventListener("change", e => {
+  const t = e.target; if (t.dataset.field !== "status") return;
+  set(t.dataset.name, statusPatch(t.value)); renderKpis();
+});
+
+// ---------- copy for Excel ----------
+function tableText() {
+  const cols = ["Category", "Tag", "Name", "Model", "Detail", "Red on map", "Splicer", "Status", "Completed", "Notes", "Last updated"];
+  const clean = v => String(v ?? "").replace(/[\t\r\n]+/g, " ");
+  return [cols, ...assets.map(a => { const s = get(a.name);
+    return [a.catLabel, a.tag, a.name, a.model, a.detail, a.revision ? "Yes" : "", s.splicer, s.status, s.date, s.notes, s.updated]; })]
+    .map(r => r.map(clean).join("\t")).join("\n");
+}
+$("btn-copy").addEventListener("click", async () => {
+  const text = tableText();
+  try { await navigator.clipboard.writeText(text); toast(`Copied ${assets.length} rows. Paste into Excel.`); }
+  catch { $("modal-text").value = text; $("modal").hidden = false; $("modal-text").select(); }
+});
+$("modal-close").addEventListener("click", () => { $("modal").hidden = true; });
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") $("modal").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("modal").hidden = true; });
+
+let toastTimer;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+function renderAll() { renderKpis(); renderCrew(); renderGrid(); }
+
+$("meta").textContent = `PRISM ${DATA.prism}` + (DATA.pdfModified ? ` · Map rev. ${DATA.pdfModified}` : "");
+renderTabs(); fillTypeFilter(); renderAll();
+connect();
+}
+</script>
+</body>
+</html>

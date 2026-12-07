@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// NP18E Asset Dashboard. No login: anyone with the app link can read and edit
+// progress, but only on known asset names and only the dashboard's own fields.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /assets/{name} {
+      allow read: if true;
+      allow create, update: if name.matches('^(NP18E|NWPHOHDC)_(SE|FT)_[0-9]+$|^NP18E$')
+        && validProgress(request.resource.data);
+      allow delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+
+  function validProgress(d) {
+    return d.keys().hasOnly(['status', 'date', 'notes', 'splicer', 'updated'])
+      && (!('status' in d) || d.status in ['Not started', 'Placed', 'Spliced', 'Tested', 'Done'])
+      && (!('date' in d) || (d.date is string && (d.date == '' || d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))))
+      && (!('notes' in d) || (d.notes is string && d.notes.size() <= 2000))
+      && (!('splicer' in d) || d.splicer in ['', 'Erik', 'Leandro', 'Walison', 'Dionnes', 'Vagner'])
+      && (!('updated' in d) || (d.updated is string && d.updated.size() <= 40));
+  }
+}
